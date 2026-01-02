@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal Pro 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --bg: #0f172a; --sidebar-bg: #1e293b; --card-bg: #111827;
+            --accent: #3b82f6; --text: #f1f5f9; --success: #10b981;
+            --danger: #f43f5e; --be-blue: #0ea5e9; --neutral: #64748b;
+        }
+        * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; overflow-x: hidden; }
+
+        /* Sidebar - يظهر من اليسار */
+        .sidebar { 
+            width: 260px; background: var(--sidebar-bg); height: 100vh; 
+            position: fixed; left: -260px; top: 0; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+            z-index: 9999; border-left: 1px solid #334155; 
+        }
+        .sidebar.active { left: 0; }
+        .sidebar ul { list-style: none; padding: 20px 0; margin: 0; }
+        .sidebar li { 
+            padding: 15px 25px; cursor: pointer; display: flex; 
+            align-items: center; gap: 12px; color: var(--neutral); 
+            transition: 0.3s; border-right: 3px solid transparent;
+        }
+        .sidebar li:hover { background: rgba(59, 130, 246, 0.1); color: white; border-right-color: var(--accent); }
+
+        .main { flex: 1; padding: 20px; transition: 0.3s; width: 100%; }
+        header { 
+            display: flex; align-items: center; justify-content: space-between; 
+            margin-bottom: 25px; background: var(--sidebar-bg); padding: 15px 20px; 
+            border-radius: 12px; border: 1px solid #334155; 
+        }
+
+        /* News Section Styles */
+        .news-item { 
+            display: flex; justify-content: space-between; padding: 15px; 
+            border-radius: 10px; background: var(--card-bg); margin-bottom: 10px; 
+            border-right: 5px solid #94a3b8; transition: 0.3s;
+        }
+        .impact-high { border-right-color: var(--danger); }
+        .impact-medium { border-right-color: #fbbf24; }
+        .impact-low { border-right-color: var(--success); }
+        
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-btn { 
+            padding: 8px 16px; border-radius: 8px; border: 1px solid #334155; 
+            background: var(--sidebar-bg); color: white; cursor: pointer; white-space: nowrap;
+        }
+        .filter-btn.active { background: var(--accent); border-color: var(--accent); }
+
+        /* Tables */
+        .table-container { overflow-x: auto; background: var(--card-bg); border-radius: 15px; border: 1px solid #1f2937; }
+        table { width: 100%; border-collapse: collapse; min-width: 1000px; text-align: right; }
+        th { background: #1e293b; padding: 15px; color: var(--neutral); font-size: 0.85rem; }
+        td { padding: 15px; border-bottom: 1px solid #1f2937; }
+
+        .btn-menu { background:none; border:none; color:white; font-size:28px; cursor:pointer; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar" id="sidebar">
+        <div style="padding: 25px; text-align: center; border-bottom: 1px solid #334155;">
+            <strong style="color: var(--accent); font-size: 1.2rem;">JOURNAL PRO</strong>
+        </div>
+        <ul>
+            <li onclick="showSection('dashboard')"><i data-lucide="layout-dashboard"></i> Dashboard</li>
+            <li onclick="showSection('add-trade')"><i data-lucide="plus-circle"></i> Add Trade</li>
+            <li onclick="showSection('history')"><i data-lucide="table"></i> Trade Log</li>
+            <li onclick="showSection('news-sec')"><i data-lucide="rss"></i> Market News</li>
+            <li onclick="showSection('settings-sec')"><i data-lucide="settings"></i> Settings</li>
+        </ul>
+    </nav>
+
+    <div class="main">
+        <header>
+            <button class="btn-menu" onclick="toggleSidebar()">☰</button>
+            <h3 id="page-title">لوحة التحكم</h3>
+            <div id="clock" style="font-size: 0.9rem; font-weight: 500;"></div>
+        </header>
+
+        <section id="dashboard">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div class="card"><h5>Capital</h5><p id="stat-cap">$0</p></div>
+                <div class="card"><h5>Current Balance</h5><p id="stat-bal">$0</p></div>
+                <div class="card"><h5>Win Rate</h5><p id="stat-wr">0%</p></div>
+                <div class="card"><h5>Daily DD Rem.</h5><p id="stat-ddd" style="color:var(--danger)">$0</p></div>
+            </div>
+            <div style="background: var(--card-bg); padding: 20px; border-radius: 15px; border: 1px solid #1f2937; height: 400px;">
+                <canvas id="equityChart"></canvas>
+            </div>
+        </section>
+
+        <section id="news-sec" class="hidden">
+            <div class="filter-bar">
+                <button class="filter-btn active" onclick="filterByImpact('All')">All News</button>
+                <button class="filter-btn" onclick="filterByImpact('High')">High Impact</button>
+                <button class="filter-btn" onclick="filterByImpact('Medium')">Medium</button>
+                <button class="filter-btn" onclick="filterByImpact('Low')">Low</button>
+            </div>
+            <div id="news-list">جاري جلب البيانات مباشرة من Forex Factory...</div>
+        </section>
+
+        <section id="history" class="hidden">
+            <div class="table-container">
+                <table id="tradeTable">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th><th>الزوج</th><th>النوع</th><th>P/L ($)</th><th>الحالة</th><th>الاستراتيجية</th><th>الرابط</th><th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        let trades = JSON.parse(localStorage.getItem('trades')) || [];
+        let settings = JSON.parse(localStorage.getItem('settings')) || { cap: 10000, ddd: 5 };
+        let allNews = [];
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            document.getElementById('sidebar').classList.remove('active');
+            
+            if(id === 'news-sec') fetchForexFactoryNews();
+            if(id === 'dashboard') updateDashboard();
+            if(id === 'history') renderHistory();
+        }
+
+        // دالة جلب الأخبار من Forex Factory
+        async function fetchForexFactoryNews() {
+            const list = document.getElementById('news-list');
+            list.innerHTML = `<div style="text-align:center; padding:50px;">جاري جلب الأخبار الاقتصادية...</div>`;
+            
+            try {
+                // نستخدم AllOrigins Proxy لتجاوز CORS
+                const response = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent('https://www.forexfactory.com/ff_calendar_thisweek.xml')}`);
+                const data = await response.json();
+                const parser = new DOMParser();
+                const xml = parser.parseFromString(data.contents, "text/xml");
+                const events = xml.getElementsByTagName('event');
+                
+                allNews = Array.from(events).map(event => ({
+                    title: event.getElementsByTagName('title')[0]?.textContent,
+                    country: event.getElementsByTagName('country')[0]?.textContent,
+                    date: event.getElementsByTagName('date')[0]?.textContent,
+                    time: event.getElementsByTagName('time')[0]?.textContent,
+                    impact: event.getElementsByTagName('impact')[0]?.textContent
+                }));
+
+                displayNews(allNews);
+            } catch (err) {
+                list.innerHTML = `<div style="color:var(--danger); text-align:center;">تعذر جلب الأخبار. يرجى التأكد من اتصال الإنترنت.</div>`;
+            }
+        }
+
+        function displayNews(newsData) {
+            const list = document.getElementById('news-list');
+            list.innerHTML = newsData.map(item => {
+                const impactClass = item.impact === 'High' ? 'impact-high' : 
+                                  item.impact === 'Medium' ? 'impact-medium' : 'impact-low';
+                return `
+                    <div class="news-item ${impactClass}">
+                        <div>
+                            <span style="font-weight:bold; color:var(--accent)">${item.country}</span> - ${item.title}
+                            <div style="font-size:0.8rem; color:var(--neutral); margin-top:5px;">${item.date} | ${item.time}</div>
+                        </div>
+                        <div style="font-weight:bold; font-size:0.75rem;">${item.impact.toUpperCase()}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterByImpact(impact) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            if(impact === 'All') return displayNews(allNews);
+            displayNews(allNews.filter(n => n.impact === impact));
+        }
+
+        function updateDashboard() {
+            const totalPL = trades.reduce((a, b) => a + b.pl, 0);
+            document.getElementById('stat-cap').innerText = `$${settings.cap}`;
+            document.getElementById('stat-bal').innerText = `$${(settings.cap + totalPL).toFixed(2)}`;
+            
+            const wins = trades.filter(t => t.pl > 0).length;
+            document.getElementById('stat-wr').innerText = `${((wins / (trades.length || 1)) * 100).toFixed(1)}%`;
+            
+            renderChart();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('equityChart').getContext('2d');
+            let balance = settings.cap;
+            const points = [balance];
+            trades.forEach(t => { balance += t.pl; points.push(balance); });
+
+            if(window.mainChart) window.mainChart.destroy();
+            window.mainChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: points.map((_, i) => i),
+                    datasets: [{
+                        label: 'Equity Curve',
+                        data: points,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderHistory() {
+            const tbody = document.querySelector('#tradeTable tbody');
+            tbody.innerHTML = trades.map((t, index) => `
+                <tr>
+                    <td>${t.date}</td><td>${t.asset}</td><td>${t.type}</td>
+                    <td style="color:${t.pl >= 0 ? 'var(--success)' : 'var(--danger)'}">${t.pl}$</td>
+                    <td>${t.status}</td><td>${t.strategy}</td>
+                    <td><a href="${t.link}" target="_blank" style="color:var(--accent)">View</a></td>
+                    <td><button onclick="deleteTrade(${index})" style="background:none; border:none; color:var(--danger); cursor:pointer;">✖</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteTrade(index) {
+            trades.splice(index, 1);
+            localStorage.setItem('trades', JSON.stringify(trades));
+            renderHistory();
+            updateDashboard();
+        }
+
+        // تحديث الساعة
+        setInterval(() => {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('ar-SA');
+        }, 1000);
+
+        lucide.createIcons();
+        showSection('dashboard');
+    </script>
+</body>
+</html>
